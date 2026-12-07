@@ -1072,6 +1072,7 @@ async function discover({ media, preset, style, provIds, stream, sort, page, fmt
     if (provIds.length) p.with_watch_providers = provIds.join("|");
   }
   let s = "popularity.desc";
+  if (preset === "trend" && !style) { p[`${dk}.gte`] = isoDays(-1100); p["vote_count.gte"] = 30; }
   if (preset === "new") { s = `${dk}.desc`; p[`${dk}.lte`] = isoDays(0); p["vote_count.gte"] = isM ? 10 : 5; }
   if (preset === "year") { if (isM) p.primary_release_year = new Date().getFullYear(); else p.first_air_date_year = new Date().getFullYear(); }
   if (preset === "top") { s = "vote_average.desc"; p["vote_count.gte"] = isM ? 300 : 150; }
@@ -1093,6 +1094,9 @@ async function discover({ media, preset, style, provIds, stream, sort, page, fmt
   if (sort === "rating") { s = "vote_average.desc"; if (!p["vote_count.gte"]) p["vote_count.gte"] = isM ? 100 : 50; }
   if (sort === "recent") { s = `${dk}.desc`; p[`${dk}.lte`] = isoDays(0); if (!p["vote_count.gte"]) p["vote_count.gte"] = 5; }
   if (sort === "pop") s = "popularity.desc";
+  /* só dramas com roteiro e minisséries; mínimo de votos para tirar ruído */
+  if (!isM) { p.with_type = "4|2"; if (!p["vote_count.gte"] || p["vote_count.gte"] < 15) p["vote_count.gte"] = preset === "airing" || preset === "onair" ? 5 : 15; }
+  else if (!p["vote_count.gte"]) p["vote_count.gte"] = 20;
   /* sem anime, talk show, telejornal e reality/variedades */
   const wg = new Set(String(p.without_genres || "").split(",").filter(Boolean));
   ["16"].forEach((g) => wg.add(g));
